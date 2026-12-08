@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data and generated output (record sources, don't commit data)
+data/
+catalog/
+*.pkl
+*.parquet
+*.csv
+!research/**/sample*.csv
+
+# Reports
+*.html
+
+# OS
+.DS_Store
