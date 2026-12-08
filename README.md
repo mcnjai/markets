@@ -18,6 +18,7 @@ Research and paper trading only. No broker or exchange is connected, no live tra
 | [`docs/`](docs/) | The fund rulebook, the thesis template, the decisions log, and one write-up per thesis in `docs/theses/`. |
 | [`research/`](research/) | Studies, one folder each, with their code and saved output. |
 | [`platform/`](platform/) | The backtesting platform (futures first). |
+| [`data/`](data/) | Data download and build code, manifests and docs. The data itself stays local. The out-of-sample holdout is defined here. |
 
 ## Index
 
@@ -38,6 +39,10 @@ Research and paper trading only. No broker or exchange is connected, no live tra
 **Research**
 
 - [research/ai-broadening/](research/ai-broadening/): code and output for the AI broadening study.
+
+**Data**
+
+- [data/](data/README.md): ES futures from Databento, raw per contract, with continuous series built on demand. In-sample 2022-01-01 to 2026-03-31; everything after is held out.
 
 **Platform**
 
