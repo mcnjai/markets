@@ -34,10 +34,12 @@ Research and paper trading only. No broker or exchange is connected, no live tra
 |---|---|---|
 | [Volatility-based range trading](docs/theses/volatility-range.md) | Idea | Forecast volatility, turn it into an expected range, then fade or follow. Range forecasts are calibrated on ES; the trade tests haven't been run. |
 | [Market construction](docs/theses/market-construction.md) | Idea (open) | Use breadth, leadership and correlation to predict the *shape* of a bar. Waiting on Marc's answers. |
+| [ES volatility agent](docs/theses/vol-agent.md) | Retired | Quarterly-relearning ATR fade/follow scalper. Won 57% of trades but lost money out of sample, no better than random direction. |
 | [AI broadening](docs/theses/ai-broadening.md) | Retired | The rotation was real, but the KO/NVDA signal didn't beat random days. Kept as a worked example. |
 
 **Research**
 
+- [research/vol-agent/](research/vol-agent/): code for the ES volatility agent study.
 - [research/ai-broadening/](research/ai-broadening/): code and output for the AI broadening study.
 
 **Data**

@@ -18,3 +18,4 @@ Decisions Marc has made about the fund and the research, newest first. Each entr
 | 2026-11-24 | **Databento** is the data source for futures. Spot FX would need a second source; CME FX futures (6E, 6J) cover FX for now. | Platform thread. |
 | 2026-11-24 | Backtesting platform: **start fresh** (`fund-platform`) rather than build on `moon-proto`; reuse only the Databento fetcher, the downloaded data and setup notes. | Platform thread. |
 | 2026-11-24 | The **overnight dip** idea from moon-proto is **parked** for later. | Platform thread. |
+| 2026-12-08 | **ES volatility agent retired.** Walk-forward 2023 Q1–2026 Q1: 56.7% hit, payoff 0.69, −0.89 pts/trade after costs, p = 0.60 against random direction. Holdout left sealed. | [vol-agent thesis](theses/vol-agent.md) |

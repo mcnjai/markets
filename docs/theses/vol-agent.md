@@ -1,6 +1,6 @@
 # ES volatility agent: fade or follow by how much of the expected range is used
 
-- **Stage:** idea (fields 1–6 and 11 written on 2026-12-08, before any ES data was downloaded or looked at)
+- **Stage:** retired on 2026-12-08: failed kill criteria 1, 2 and 5 on the walk-forward test. Fields 1–6 and 11 were written before any ES data was downloaded or looked at.
 - **Owner / date opened:** Marc, 2026-12-08
 - **Code:** [research/vol-agent/](../../research/vol-agent/)
 - **Related:** [volatility-range thesis](volatility-range.md) (Pillars 2 and 3), [fund rulebook](../fund-rulebook.md), [data/README.md](../../data/README.md) (holdout)
@@ -87,24 +87,81 @@ The thesis does **not** move to paper trading if any of these hold on the walk-f
 
 Live (if it ever gets there): the fund rulebook's Rule 4 drawdown ladder, and a live hit rate more than two standard errors below the walk-forward hit rate.
 
+## Result in plain words
+
+**No edge.** Over 2023 Q1 to 2026 Q1, the quarters the agent had not seen when it chose its setups, it lost $22,020 on 494 trades (1 contract, after costs). It won 56.7% of trades, but the average win was 13.75 points and the average loss 20.05 points (payoff 0.69). At that payoff it needed about 59.3% just to break even. Taking the same entries in a random direction did slightly *better* (p = 0.60). The fixed rule with no learning lost too. The sealed holdout (from 31 Mar 2026) was **not** used, because the thesis failed before reaching that stage.
+
 ## 7. In-sample result
 
-Not run yet. Waiting for data.
+Data: 2022-03-28 to 2026-03-31, 1,033 RTH days after the 60-day warm-up, median ATR 60.7 points, 55.9% of days "calm" (ATR5/ATR60 < 1).
+
+The whole menu over the whole period (in-sample, i.e. picked with hindsight, 108 setups tried):
+
+| | 1 tick slippage | 2 ticks |
+|---|---|---|
+| Setups with positive expectancy | 37 of 108 | 16 of 108 |
+| Setups with hit rate ≥ 60% | 14 | 12 |
+| Both | 12 | 8 |
+| Best setup | fade, 0.8 ATR from open, TP 0.3, SL 0.4, stretched days: 123 trades, 61.8% hit, +2.01 pts/trade, t = 0.95 | same, +1.89 pts, t = 0.89 |
+
+The best setup in hindsight has a t-stat under 1 after 108 tries. That is what chance alone produces. Among the top 10, the follow setups did better than their mirror trades, but none by a margin that survives the number of setups tried.
 
 ## 8. Out-of-sample validation
 
-Walk-forward is the main test (see H3). The sealed holdout is not touched.
+Walk-forward: quarterly refit on the previous 365 days, 13 test quarters (2023 Q1 to 2026 Q1), one contract per trade, daily caps applied (they never bound).
+
+| | 1 tick | 2 ticks |
+|---|---|---|
+| Trades / days traded | 494 / 353 | 452 / 317 |
+| Hit rate | 56.7% | 56.0% |
+| Average win / loss | +13.75 / −20.05 pts | +13.57 / −20.26 pts |
+| Payoff ratio | 0.69 | 0.67 |
+| Expectancy per trade | −0.89 pts (−$44.57), −0.015 ATR | −1.32 pts (−$66.06), −0.023 ATR |
+| t-stat | −1.03 | −1.46 |
+| Total | −$22,020 | −$29,860 |
+| Max drawdown | −$33,965 | −$35,888 |
+| Exits: target / stop / time | 253 / 163 / 78 | 227 / 153 / 72 |
+| Random direction, same entries | −0.68 pts, 57.5% hit | −0.84 pts, 57.7% hit |
+| p (random does at least as well) | 0.60 | 0.71 |
+
+By year (1 tick): 2023 −$4,945 (51.8% hit); 2024 +$8,248 (64.1%, t = 0.93); 2025 −$17,145 (55.3%); 2026 Q1 −$8,178 (56.3%). Only 2024 made money, and not significantly. Quarterly: 5 of 13 quarters positive.
+
+By family (1 tick): fade 231 trades, 57.1% hit, −0.66 pts; follow 263 trades, 56.3% hit, −1.10 pts.
+
+No-learning baseline (fade, 0.6 ATR, TP 0.2, SL 0.3, any regime), 2023 on: 395 trades, 53.4% hit, payoff 0.77, −0.81 pts per trade, p = 0.61 against random direction. **The learning added nothing.**
+
+**What the learning did.** Every quarter, the chosen setups had won 60–78% of their training trades with positive expectancy. In the next quarter they won 56.7% on average and lost money. The training win rates were largely the stop-versus-target arithmetic (a 0.2 target with a 0.4 stop wins about 67% on a random walk) plus selection from 108 candidates. The agent's choices drifted toward wide stops and "stretched" days, and switched setups most quarters. The synthetic random-walk check showed the same pattern: 58% hit, negative expectancy, p = 0.54.
 
 ## 9. Costs and slippage
 
-As in field 4. Not run yet.
+$5 per contract round trip in fees, plus one tick on stops, stop-entries and time exits (limits fill at their price, but only after a one-tick trade-through). Costs are about 0.35–0.6 points a trade, which is small against 12–18 point targets and stops. **Costs are not why it fails.** Expectancy is negative before the second tick, and the random-direction trades lose about the same amount.
 
 ## 10. Risk fit
 
-Not run yet.
+Not applicable, because the thesis failed. For reference, one contract per trade had a $34k drawdown against $22k of losses over 3¼ years.
+
+## 11. Kill criteria: outcome
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Expectancy after costs ≤ 0 | **Failed:** −0.89 pts (1 tick), −1.32 pts (2 ticks) |
+| 2 | Does not beat random direction (p ≥ 0.05) | **Failed:** p = 0.60 / 0.71 |
+| 3 | Walk-forward hit rate < 55% | Passed (56.7%), which shows again that hit rate alone means little |
+| 4 | Fewer than 100 trades | Passed (494) |
+| 5 | Profit from one year or quarter | **Failed:** 2024 was the only profitable year |
+| 6 | Two ticks turn it negative | Already negative |
+| 7 | Setup changes most quarters and quarters disagree | **Failed:** the setup changed most quarters, and quarterly results flipped sign |
 
 ## 12. Variations log
 
 | Date | Version | What changed | Result |
 |---|---|---|---|
-| 2026-12-08 | v1 | Menu of 108 setups (2 families × 3 levels × 2 targets × 3 stops × 3 regimes), quarterly refit on 12 months, neighbour-averaged scoring. | Not run yet |
+| 2026-12-08 | v1 | Menu of 108 setups (2 families × 3 levels × 2 targets × 3 stops × 3 regimes), quarterly refit on 12 months, neighbour-averaged scoring. | Walk-forward −0.89 pts/trade, 56.7% hit, payoff 0.69, p = 0.60 vs random. Retired. |
+
+## What would be worth testing instead (not done)
+
+- **Why the follow setups beat their mirror in-sample.** The opening-range break on stretched days was the one consistent pattern (in the top 10, every follow setup's mirror lost money). It is weak and was found after the fact, so it would need its own pre-registered thesis and fresh data, not a re-run on this period.
+- **Rest-of-day and overnight horizons** instead of 0.2–0.3 ATR scalps. A target that small sits inside the noise of a single hour.
+- **Event days** (FOMC, CPI) separated out, as field 4 promised. Not done, because the main test failed first.
+
+Raw outputs (results.json, per-trade and grid CSVs) are on Marc's Mac in `research/vol-agent/output/` and are not committed.
