@@ -69,6 +69,23 @@ python -m data.futures.fetch verify    --root ES                # checksums agai
 
 Every step asks Databento for the cost before downloading, and `download` stops if the estimate is above `--max-cost`. Files already in the manifest are skipped, so a rerun only fetches what is missing.
 
+**Downloads are on demand.** Pull only what a study needs, e.g. `download --schemas ohlcv-1m --contracts ESH2025 ESM2025 --max-cost 2`. `estimate` and `download` both print what the manifest says has been spent so far. The account's free credit is not visible through the API; check the Databento billing page.
+
+### Cost estimates (2026-12-08, Databento `get_cost`, nothing bought)
+
+ES, 1 Jan 2022 to the holdout cutoff, 21 outright contracts with data (ESH2022 to ESH2027):
+
+| Schema | Outrights | Incl. calendar spreads | Billable size (outrights) |
+|---|---|---|---|
+| `definition` | $0.01 | $0.06 | 9 MB |
+| `ohlcv-1m` | $7.56 | $8.81 | 116 MB |
+| `statistics` | $0.13 | $0.17 | 138 MB |
+| **Default set** | **$7.70** | **$9.04** | **262 MB** |
+| `trades` | $659 | $664 | 25 GB |
+| `mbp-1` | $1,210 | $1,214 | 722 GB |
+
+These are estimates for the whole window; re-run `estimate` before buying, since prices can change.
+
 ### Continuous contracts
 
 ```bash

@@ -6,6 +6,10 @@ Three steps, each of which states its cost before spending anything:
     python -m data.futures.fetch estimate  --root ES
     python -m data.futures.fetch download  --root ES --max-cost <dollars>
 
+Downloads are on demand: pick schemas with --schemas and contracts with
+--contracts (e.g. --contracts ESH2025 ESM2025). Files already downloaded are
+skipped, and both steps print what the manifest says has been spent so far.
+
 `contracts` pulls instrument definitions for the parent symbol (ES.FUT) over the
 in-sample window and lists the outright contracts (calendar spreads are left
 out). `estimate` asks Databento what each contract and schema would cost.
@@ -139,12 +143,27 @@ def cmd_contracts(root: str, max_cost: float) -> None:
         print(f"  {c['contract']:9} {c['raw_symbol']:6} id={c['instrument_id']:<10} expires {c['expiration'][:10]}{flag}")
 
 
-def _estimate(client, root: str, schemas: list[str]) -> list[dict]:
-    manifest = load_manifest(root)
+def _select(manifest: dict, only: list[str] | None) -> list[dict]:
     if not manifest["contracts"]:
         raise SystemExit("No contract list yet. Run the `contracts` step first.")
+    if not only:
+        return manifest["contracts"]
+    known = {c["contract"] for c in manifest["contracts"]}
+    unknown = sorted(set(only) - known)
+    if unknown:
+        raise SystemExit(f"Unknown contracts {unknown}; known: {sorted(known)}")
+    return [c for c in manifest["contracts"] if c["contract"] in only]
+
+
+def spent(manifest: dict) -> float:
+    """Total estimated cost of every file recorded in the manifest."""
+    return sum(f.get("cost_usd") or 0.0 for f in manifest["files"].values())
+
+
+def _estimate(client, root: str, schemas: list[str], only: list[str] | None = None) -> list[dict]:
+    manifest = load_manifest(root)
     rows = []
-    for c in manifest["contracts"]:
+    for c in _select(manifest, only):
         start, end = contract_window(c)
         if start >= end:
             continue
@@ -169,8 +188,11 @@ def _print_estimate(rows: list[dict]) -> float:
     return total
 
 
-def cmd_estimate(root: str, schemas: list[str]) -> None:
-    _print_estimate(_estimate(_client(), root, schemas))
+def cmd_estimate(root: str, schemas: list[str], only: list[str] | None) -> None:
+    manifest = load_manifest(root)
+    rows = [r for r in _estimate(_client(), root, schemas, only) if not _have(manifest, r)]
+    print(f"Spent so far on {root} (per manifest): ${spent(manifest):,.2f}. Not yet downloaded:")
+    _print_estimate(rows)
 
 
 def _file_entry(path: Path, schema: str, cost: float, contract: dict | None) -> dict:
@@ -188,10 +210,11 @@ def _file_entry(path: Path, schema: str, cost: float, contract: dict | None) -> 
     }
 
 
-def cmd_download(root: str, schemas: list[str], max_cost: float) -> None:
+def cmd_download(root: str, schemas: list[str], max_cost: float, only: list[str] | None) -> None:
     client = _client()
     manifest = load_manifest(root)
-    rows = _estimate(client, root, schemas)
+    print(f"Spent so far on {root} (per manifest): ${spent(manifest):,.2f}")
+    rows = _estimate(client, root, schemas, only)
     todo = [r for r in rows if not _have(manifest, r)]
     print(f"{len(rows) - len(todo)} files already downloaded; {len(todo)} to fetch:")
     total = _print_estimate(todo)
@@ -245,6 +268,8 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--root", default="ES")
         if name in ("estimate", "download"):
             p.add_argument("--schemas", nargs="+", default=DEFAULT_SCHEMAS)
+            p.add_argument("--contracts", nargs="+", metavar="ESH2022",
+                           help="only these contracts (default: all in the manifest)")
         if name in ("contracts", "download"):
             p.add_argument("--max-cost", type=float, required=name == "download", default=5.0,
                            help="refuse to spend more than this many US dollars")
@@ -252,9 +277,9 @@ def main(argv: list[str] | None = None) -> None:
     if a.cmd == "contracts":
         cmd_contracts(a.root, a.max_cost)
     elif a.cmd == "estimate":
-        cmd_estimate(a.root, a.schemas)
+        cmd_estimate(a.root, a.schemas, a.contracts)
     elif a.cmd == "download":
-        cmd_download(a.root, a.schemas, a.max_cost)
+        cmd_download(a.root, a.schemas, a.max_cost, a.contracts)
     else:
         cmd_verify(a.root)
 

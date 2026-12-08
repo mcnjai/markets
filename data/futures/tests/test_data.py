@@ -86,3 +86,15 @@ def test_ratio_adjust_preserves_returns():
     front = choose_front(BARS, CONTRACTS, "volume")
     adj, rolls = build(BARS, front, "ratio")
     assert adj["close"].iloc[0] == pytest.approx(4000.0 * 3990.0 / 4000.0)
+
+
+def test_contract_filter_and_spend():
+    from data.futures.fetch import _select, spent
+
+    m = {"contracts": [{"contract": "ESH2022"}, {"contract": "ESM2022"}],
+         "files": {"a": {"cost_usd": 1.25}, "b": {"cost_usd": 0.5}}}
+    assert [c["contract"] for c in _select(m, ["ESM2022"])] == ["ESM2022"]
+    assert len(_select(m, None)) == 2
+    with pytest.raises(SystemExit):
+        _select(m, ["ESZ2099"])
+    assert spent(m) == 1.75
