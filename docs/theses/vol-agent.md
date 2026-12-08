@@ -246,3 +246,42 @@ Grid (in-sample, 144 setups): 49 had positive expectancy, 14 had hit ≥ 60% (al
 | 5 | Profit from one year | Not applicable: no overall profit |
 | 6 | Two ticks turn it negative | Already negative |
 | 7 | Setup changes most quarters | **Failed** |
+
+## Step 3: trend day or fade day? (pre-registered 2026-12-08, before it was run)
+
+Marc's question after v1 and v2: can we tell, early enough to act, whether a move will **continue** (follow it) or **reverse** (fade it)? Tested at two horizons, intraday and up to 3 days. **No trades are simulated in this step.** It only asks whether any signal predicts direction better than chance. If none does, there is nothing to trade.
+
+**Decision points and outcomes**
+
+| | Intraday | Up to 3 days |
+|---|---|---|
+| Decision time | 11:00 New York, regular hours | 16:00 NYSE close (day = close to close, as in v2) |
+| "The move so far" | 11:00 price − 09:30 open | today's close − yesterday's close |
+| Outcome | 11:00 price → 15:55 price, signed by the move-so-far direction, in RTH ATR(14) | close → close h days later, h = min(3, trading days left in the week), signed by today's direction, in daily ATR(14). Friday closes are skipped (no weekend holds). |
+| Positive outcome means | continuation (follow wins) | continuation |
+
+Days where the move so far is under 0.1 ATR are skipped (no direction to follow or fade).
+
+**Six signals, all known at the decision time**
+
+| # | Signal | Intraday (by 11:00) | Up to 3 days (at the close) |
+|---|---|---|---|
+| 1 | Range used | (high − low since 09:30) ÷ ATR | today's (high − low) ÷ ATR |
+| 2 | Location | where 11:00 price sits in the morning's range, 0 = at the extreme against the move, 1 = at the extreme with it | where the close sits in today's range, same orientation |
+| 3 | Efficiency (time at price) | net move ÷ sum of absolute 5-minute moves, 09:30–11:00 (1 = straight line, near 0 = choppy) | the same on hourly bars over the day |
+| 4 | With the bigger trend | +1 if the move's direction matches price vs its 20-day average close, else −1 | same |
+| 5 | Volatility regime | ATR(5) ÷ ATR(60) through yesterday | same, through today |
+| 6 | Relative volume | volume 09:30–11:00 ÷ its 20-day average for the same window | today's volume ÷ its 20-day average |
+
+**Test**
+
+- Discovery: 2022-03 to 2024-12. Confirmation: 2025-01 to 2026-03-31, looked at once. The holdout stays sealed.
+- For each signal, split the days into five equal groups (quintiles; two groups for signal 4) using cut-offs set on the discovery period only. Report the average outcome and the share of continuation days per group.
+- A signal **qualifies** only if, in discovery, the top-minus-bottom group difference has |t| ≥ 2.5 (stricter than 2 because 12 tests are run), **and** in confirmation the difference has the same sign and |t| ≥ 1.5.
+- Also reported: everything split by up and down moves, because ES rose strongly in 2023–25 and "continuation" of up moves may just be that drift.
+- Secondary (intraday only): a **trend day** is one with RTH range ≥ 1 ATR that closes in the top or bottom 20% of its range. Report its base rate and how often it occurs in each signal group.
+
+**What happens next**
+
+- If no signal qualifies: we can't tell trend days from fade days with these simple statistics, and the follow/fade agent stays parked.
+- If one or two qualify: pre-register a v3 agent that follows when the signal says "trend" and fades when it says "range", tested walk-forward with costs as before.
