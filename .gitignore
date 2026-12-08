@@ -11,8 +11,12 @@ venv/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Data and generated output (record sources, don't commit data)
-data/
+# Data and generated output (record sources, don't commit data).
+# data/ holds code, docs and manifests in git; the market data itself stays local.
+data/**/raw/
+data/**/derived/
+*.dbn
+*.dbn.zst
 catalog/
 *.pkl
 *.parquet

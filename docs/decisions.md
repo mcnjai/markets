@@ -4,6 +4,8 @@ Decisions Marc has made about the fund and the research, newest first. Each entr
 
 | Date | Decision | Context |
 |---|---|---|
+| 2026-12-08 | **Out-of-sample holdout:** in-sample data runs 2022-01-01 to the close of the CME session on 2026-03-31 (21:00 UTC). Everything after is held out: not downloaded, loaded or looked at until a thesis is ready for its out-of-sample test. | Data thread. Enforced in [`data/holdout.py`](../data/holdout.py); see [`data/README.md`](../data/README.md). |
+| 2026-12-08 | Futures data is stored **raw, per contract**, as Databento delivers it; continuous series are built from it as needed. ES first. | Data thread. |
 | 2026-12-08 | This repo (`mcnjai/markets`) is the single home for the project's code and documentation. | Layout: `research/`, `platform/`, `docs/`. |
 | 2026-11-27 | Start with **futures only**; global macro (other instruments) stays a later possibility, added through the rule-change process. | Rulebook comments. Marc first leaned to global macro, then chose futures as the market he knows best. |
 | 2026-11-27 | **OTC FX options are out of scope** for now. | Rulebook comment. |
