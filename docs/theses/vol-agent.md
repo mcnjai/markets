@@ -1,6 +1,6 @@
 # ES volatility agent: fade or follow by how much of the expected range is used
 
-- **Stage:** retired on 2026-12-08: failed kill criteria 1, 2 and 5 on the walk-forward test. Fields 1–6 and 11 were written before any ES data was downloaded or looked at.
+- **Stage:** idea, still open. Version 1 (intraday only) failed its kill criteria on 2026-12-08. Marc asked to keep exploring rather than retire it, so version 2 (any hour, holds up to 3 days, weekly ATR) is being tested. Fields 1–6 and 11 of each version were written before that version was run.
 - **Owner / date opened:** Marc, 2026-12-08
 - **Code:** [research/vol-agent/](../../research/vol-agent/)
 - **Related:** [volatility-range thesis](volatility-range.md) (Pillars 2 and 3), [fund rulebook](../fund-rulebook.md), [data/README.md](../../data/README.md) (holdout)
@@ -87,7 +87,7 @@ The thesis does **not** move to paper trading if any of these hold on the walk-f
 
 Live (if it ever gets there): the fund rulebook's Rule 4 drawdown ladder, and a live hit rate more than two standard errors below the walk-forward hit rate.
 
-## Result in plain words
+## Version 1 result in plain words
 
 **No edge.** Over 2023 Q1 to 2026 Q1, the quarters the agent had not seen when it chose its setups, it lost $22,020 on 494 trades (1 contract, after costs). It won 56.7% of trades, but the average win was 13.75 points and the average loss 20.05 points (payoff 0.69). At that payoff it needed about 59.3% just to break even. Taking the same entries in a random direction did slightly *better* (p = 0.60). The fixed rule with no learning lost too. The sealed holdout (from 31 Mar 2026) was **not** used, because the thesis failed before reaching that stage.
 
@@ -138,9 +138,9 @@ $5 per contract round trip in fees, plus one tick on stops, stop-entries and tim
 
 ## 10. Risk fit
 
-Not applicable, because the thesis failed. For reference, one contract per trade had a $34k drawdown against $22k of losses over 3¼ years.
+Not applicable to v1, because it failed. For reference, one contract per trade had a $34k drawdown against $22k of losses over 3¼ years.
 
-## 11. Kill criteria: outcome
+## 11. Kill criteria: v1 outcome
 
 | # | Criterion | Result |
 |---|---|---|
@@ -156,7 +156,8 @@ Not applicable, because the thesis failed. For reference, one contract per trade
 
 | Date | Version | What changed | Result |
 |---|---|---|---|
-| 2026-12-08 | v1 | Menu of 108 setups (2 families × 3 levels × 2 targets × 3 stops × 3 regimes), quarterly refit on 12 months, neighbour-averaged scoring. | Walk-forward −0.89 pts/trade, 56.7% hit, payoff 0.69, p = 0.60 vs random. Retired. |
+| 2026-12-08 | v1 | Menu of 108 setups (2 families × 3 levels × 2 targets × 3 stops × 3 regimes), regular hours only, quarterly refit on 12 months, neighbour-averaged scoring. | Walk-forward −0.89 pts/trade, 56.7% hit, payoff 0.69, p = 0.60 vs random. Failed kill criteria 1, 2, 5, 7. |
+| 2026-12-08 | v2 | Marc's changes: trade any hour, ATR from NYSE closes, add a weekly scale with weekly ATR, hold up to 3 days, flat before weekends. 144 setups. See "Version 2". | See "Version 2 result" |
 
 ## What would be worth testing instead (not done)
 
@@ -165,3 +166,27 @@ Not applicable, because the thesis failed. For reference, one contract per trade
 - **Event days** (FOMC, CPI) separated out, as field 4 promised. Not done, because the main test failed first.
 
 Raw outputs (results.json, per-trade and grid CSVs) are on Marc's Mac in `research/vol-agent/output/` and are not committed.
+
+## Version 2 (pre-registered 2026-12-08, before it was run)
+
+Marc's changes after v1: (1) trade at any hour, never holding over a weekend, with ATR measured from NYSE closes; (2) allow holds of up to 3 days, and use ATR to size the **week's** move as well as the day's.
+
+| | v2 rule |
+|---|---|
+| Day | 16:00 New York close to the next 16:00 close, including the overnight Globex session. Daily ATR(14) uses these closes. Days with fewer than 300 one-minute bars are skipped. |
+| Week | Friday 16:00 close to Friday 16:00 close (Mon–Fri trading days). Weekly ATR = average of the last 10 weekly true ranges. |
+| Scales | **Day:** levels in daily ATR from yesterday's NYSE close, hold up to 24 hours. **Week:** levels in weekly ATR from last Friday's close, hold up to 72 hours. |
+| Fade | Limit order against the move at reference ± k × ATR, k ∈ {0.4, 0.6, 0.8}; first touch in the day or week, once per direction. |
+| Follow | Stop order one tick beyond the previous day's (week's) high or low, only if that previous day's (week's) range was ≤ c × ATR, c ∈ {0.6, 0.8, no limit}; once per direction per day (week). |
+| Target / stop | Target 0.3 or 0.5 ATR, stop 0.3 or 0.5 ATR, in the ATR of the scale. Both above the 20% ATR floor. |
+| Regime | ATR(5)/ATR(60) daily, < 1 calm, ≥ 1 stretched, or any. |
+| Weekend | Every trade is closed at the 15:55 bar on the last trading day of the week, and before any break in trading of more than 12 hours (so holidays too). No entries between that exit and the Sunday reopen. |
+| Entries | Any hour the market is open, including overnight. |
+| Menu | 2 scales × 2 families × 3 levels × 2 targets × 2 stops × 3 regimes = **144 setups**. |
+| Learning | As v1: quarterly refit on the previous 365 days (training trades must start at least 4 days before the quarter, so none is still open), ≥ 30 training trades, ≥ 60% hit, positive expectancy and positive neighbour average. Best eligible setup per scale and family, so up to 4 active. |
+| Caps | 1 contract per trade, ≤ 5 open, ≤ 10 new trades a day. |
+| Costs | As v1: $5 round trip; one tick on stop entries, stops and time exits; second run with two ticks. Overnight liquidity is thinner, so the two-tick run matters more here. |
+| No-learning baseline | Week scale, fade, k = 0.6, target 0.3, stop 0.5, any regime. |
+| Kill criteria | Same seven as v1, on the v2 walk-forward trades. |
+
+The holdout stays sealed. Trying v2 after seeing v1 fail is a second look at the same 2022–2026 data, so any v2 "pass" is weaker evidence than a first-try pass, and the holdout is what would settle it.

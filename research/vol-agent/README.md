@@ -1,6 +1,6 @@
 # ES volatility agent
 
-**Result (2026-12-08): no edge, thesis retired.** Walk-forward 2023 Q1 to 2026 Q1: 494 trades, 56.7% hit, payoff 0.69, −0.89 points a trade after costs, no better than a random direction (p = 0.60).
+**v1 result (2026-12-08): no edge.** Walk-forward 2023 Q1 to 2026 Q1: 494 trades, 56.7% hit, payoff 0.69, −0.89 points a trade after costs, no better than a random direction (p = 0.60).
 
 Tests whether a small, explainable "agent" can trade ES intraday off ATR: **fade** a move that has already used a large share of the expected daily range, or **follow** a break out of an unusually quiet first half hour. Every quarter it re-scores a fixed menu of 108 setups on the previous 12 months and switches on at most one of each kind. Write-up, pre-registered rules and kill criteria: [docs/theses/vol-agent.md](../../docs/theses/vol-agent.md).
 
@@ -9,6 +9,7 @@ Tests whether a small, explainable "agent" can trade ES intraday off ATR: **fade
 | File | What it is |
 |---|---|
 | `agent.py` | The whole pipeline: RTH days and ATR, the setup menu, 1-minute fill simulation with costs, quarterly walk-forward learning, daily caps, report. |
+| `agent_v2.py` | Version 2: any hour, NYSE-close daily ATR plus weekly ATR, holds up to 3 days, flat before weekends and holidays. Reuses v1's costs, learning and stats. |
 | `synthetic.py` | Random-walk bars with volatility clustering and no edge. The agent must find nothing here; it is the leak and fill-bug check. |
 | `tests/` | Fill-logic tests and the no-edge check. `python -m pytest research/vol-agent -q` |
 | `output/` | Written by `agent.py` (results.json, per-trade, choices and grid CSVs). Not committed; the 2026-12-08 run is summarised in the thesis. |
