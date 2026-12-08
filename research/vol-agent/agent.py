@@ -57,6 +57,9 @@ TRAIN_DAYS = 365
 MIN_TRAIN_TRADES = 40
 MIN_HIT = 0.60
 
+# Known broken sessions, excluded explicitly. 2025-11-28: CME outage, partial data.
+EXCLUDE_DAYS = {pd.Timestamp("2025-11-28").date()}
+
 # Pre-registered "no learning" baseline
 FIXED = ("fade", 0.6, 0.2, 0.3, "any")
 
@@ -112,7 +115,7 @@ def days(bars: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "open": g["open"].first(), "high": g["high"].max(),
         "low": g["low"].min(), "close": g["close"].last(), "bars": g.size(),
     })
-    daily = daily[daily["bars"] >= 120]  # drop broken sessions
+    daily = daily[(daily["bars"] >= 120) & ~daily.index.isin(EXCLUDE_DAYS)]  # drop broken sessions
     prev_c = daily["close"].shift(1)
     tr = pd.concat([daily["high"] - daily["low"], (daily["high"] - prev_c).abs(),
                     (daily["low"] - prev_c).abs()], axis=1).max(axis=1)
@@ -397,6 +400,8 @@ def run(bars_path: Path, out_dir: Path) -> dict:
         grid.to_csv(out_dir / f"grid_{tag}.csv", index=False)
         choices.to_csv(out_dir / f"choices_{tag}.csv", index=False)
         port.drop(columns=[]).to_csv(out_dir / f"trades_{tag}.csv", index=False)
+        r["choices"] = choices.to_dict("records")
+        r["top_grid_in_sample"] = grid.sort_values("exp_pts", ascending=False).head(10).to_dict("records")
         r["grid_summary"] = {"setups": int(len(grid)), "positive_exp": int((grid["exp_pts"] > 0).sum()),
                              "hit_ge_60": int((grid["hit"] >= 0.6).sum()),
                              "hit_ge_60_and_positive": int(((grid["hit"] >= 0.6) & (grid["exp_pts"] > 0)).sum())}
