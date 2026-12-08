@@ -28,3 +28,4 @@ catalog/
 
 # OS
 .DS_Store
+research/*/output/
