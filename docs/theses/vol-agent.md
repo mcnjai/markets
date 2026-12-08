@@ -285,3 +285,38 @@ Days where the move so far is under 0.1 ATR are skipped (no direction to follow 
 
 - If no signal qualifies: we can't tell trend days from fade days with these simple statistics, and the follow/fade agent stays parked.
 - If one or two qualify: pre-register a v3 agent that follows when the signal says "trend" and fades when it says "range", tested walk-forward with costs as before.
+
+## Step 3 result
+
+**No signal qualifies, at either horizon.** None of the six reached |t| ≥ 2.5 in discovery; the largest was 1.39. With these simple statistics we cannot tell, at 11:00 or at the close, whether a move will continue or reverse better than chance.
+
+Outcome = move after the decision point, in the direction of the move so far, in ATR. Positive = continuation.
+
+**Baseline (no signal)**
+
+| | Discovery 2022-03 to 2024-12 | Confirmation 2025 to Mar 2026 |
+|---|---|---|
+| Intraday, 11:00 → 15:55 | +0.008 ATR, 53.3% continue, n = 518, t = 0.3 | +0.051 ATR, 56.3% continue, n = 229, t = 1.6 |
+| Up to 3 days, close → close | −0.060 ATR, 48.0% continue, n = 446, t = −1.1 | −0.104 ATR, 44.9% continue, n = 216, t = −1.3 |
+
+Intraday leans slightly toward continuation, and over 1–3 days slightly toward reversal. Neither is significant, but both match what v1 and v2 lost money on.
+
+**Top-minus-bottom group difference (t-stat)**
+
+| Signal | Intraday disc. | Intraday conf. | 3-day disc. | 3-day conf. |
+|---|---|---|---|---|
+| Range used | −0.93 | +0.93 | +0.61 | −0.95 |
+| Location in range | +0.09 | −0.23 | +0.13 | −0.67 |
+| Efficiency | +0.44 | −0.62 | +0.88 | +1.04 |
+| With the 20-day trend | −0.03 | +0.65 | +1.39 | +0.38 |
+| Volatility regime | −1.16 | +1.01 | +1.34 | −1.61 |
+| Relative volume | −0.19 | +0.13 | −0.06 | +0.08 |
+
+Most signals flip sign between the two periods, which is what noise looks like.
+
+**What did show up (but doesn't answer the question)**
+
+- Signals predict **how big** the day gets, not **which way**. Intraday trend days (range ≥ 1 ATR, close in the top or bottom 20%) happened on 23% of discovery days. They rose to 39% when the morning had already used more than 0.72 ATR, and to 33% when morning volume was in the top fifth. The confirmation period showed the same (36% and 37%). That is volatility clustering again: big mornings lead to big days. But the direction of the afternoon was no more predictable on those days.
+- Over 3 days, moves in the direction of the 20-day trend reversed less than moves against it (−0.00 vs −0.16 ATR in discovery, −0.08 vs −0.15 in confirmation). The sign held in both periods, but the t-stats (1.39, 0.38) are far below the bar.
+
+**Decision rule outcome:** per the pre-registration, the follow/fade agent stays parked. These six signals cannot tell the two kinds of day apart.
