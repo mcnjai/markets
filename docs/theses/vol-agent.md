@@ -190,3 +190,59 @@ Marc's changes after v1: (1) trade at any hour, never holding over a weekend, wi
 | Kill criteria | Same seven as v1, on the v2 walk-forward trades. |
 
 The holdout stays sealed. Trying v2 after seeing v1 fail is a second look at the same 2022–2026 data, so any v2 "pass" is weaker evidence than a first-try pass, and the holdout is what would settle it.
+
+## Version 2 result
+
+**Still no edge, and worse than v1.** Walk-forward 2023 Q1 to 2026 Q1, 1 contract per trade, after costs:
+
+| | 1 tick | 2 ticks |
+|---|---|---|
+| Trades / days traded | 409 / 337 | 344 / 299 |
+| Hit rate | 54.3% | 54.1% |
+| Average win / loss | +26.1 / −36.5 pts | +26.6 / −37.2 pts |
+| Payoff ratio | 0.72 | 0.71 |
+| Expectancy per trade | −2.51 pts (−$126), −0.031 ATR | −2.72 pts (−$136) |
+| t-stat | −1.34 | −1.28 |
+| Total / max drawdown | −$51,395 / −$56,710 | −$46,858 / −$57,548 |
+| Random direction, same entries | −0.70 pts, 56.5% hit | −1.33 pts |
+| p (random does at least as well) | 0.85 | 0.76 |
+| Median hold | 7.3 hours | 7.5 hours |
+| Exits: target / stop / time | 192 / 148 / 69 | 158 / 119 / 67 |
+| Trades held over a gap > 12 h (weekend/holiday) | 0 | 0 |
+
+Data: 1,035 NYSE-close days and 212 weeks; median daily ATR 67 points, median weekly ATR 156 points (2.3 × daily, close to the √5 ≈ 2.24 a random walk gives).
+
+By scale and family (1 tick; p is against random direction):
+
+| | Trades | Hit | Payoff | Exp. pts | t | p |
+|---|---|---|---|---|---|---|
+| Day fade | 158 | 51.9% | 0.61 | −5.25 | −2.40 | 0.96 |
+| Day follow | 154 | 55.8% | 0.64 | −2.15 | −1.19 | 0.86 |
+| Week follow | 97 | 55.7% | 0.84 | +1.38 | +0.22 | 0.44 |
+| Week fade | 0 | | | | | never eligible |
+
+Week follow went to −0.89 pts with two ticks. By year (1 tick): 2023 −$14,800; 2024 +$7,620; 2025 −$44,340; 2026 Q1 +$125. 4 of 13 quarters were positive.
+
+No-learning baseline (week fade, k = 0.6, target 0.3, stop 0.5): 126 trades, 54.0% hit, payoff 0.92, +1.52 pts per trade, t = 0.35, p = 0.29 against random. Slightly positive but indistinguishable from luck, with a −$41,700 drawdown on one contract.
+
+Grid (in-sample, 144 setups): 49 had positive expectancy, 14 had hit ≥ 60% (all 14 also positive), and 67 of 144 beat their mirror trade, which is about half, as chance would give.
+
+**What v2 taught us**
+
+1. **Longer holds didn't help.** Trades held for hours instead of minutes had bigger wins and bigger losses in the same ratio. The win rate still came mostly from where the stop sat relative to the target.
+2. **Overnight entries were worse** (−3.06 pts per trade outside 09:00–16:00, against −1.96 inside).
+3. **Direction bias, not edge.** Longs made +0.32 pts a trade and shorts lost −5.72. ES rose a lot over 2023–2025, so anything long did better. That is market drift, which buy-and-hold captures more cheaply, not a timing skill.
+4. **The fades lost most.** Fading a stretched day lost 5.25 points a trade (t = −2.4): when ES had moved 0.4–0.8 daily ATR from yesterday's close, it tended to keep going, not come back. This is the one result with a t-stat above 2, and it points **against** mean reversion at these levels. It is a candidate for its own pre-registered test (following, not fading, a stretched day), with the multiple-testing caveat that it was found after 252 tries across v1 and v2.
+5. **The learner kept switching.** Each quarter's choice had won 60–67% in training. Week fade was never eligible, and some quarters had nothing eligible at all.
+
+## 11. Kill criteria: v2 outcome
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Expectancy ≤ 0 | **Failed** (−2.51 / −2.72 pts) |
+| 2 | Not better than random direction | **Failed** (p = 0.85 / 0.76) |
+| 3 | Hit rate < 55% | **Failed** (54.3%) |
+| 4 | < 100 trades | Passed (409) |
+| 5 | Profit from one year | Not applicable: no overall profit |
+| 6 | Two ticks turn it negative | Already negative |
+| 7 | Setup changes most quarters | **Failed** |
